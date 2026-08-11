@@ -1,0 +1,54 @@
+# 2026-08-09 从 NOKOV/VRPN /poses 读取的三凳子刚体快照。
+# 用户确认每凳 0.33 x 0.23 x 0.45 m；obstacle2 长宽互换，
+# obstacle1/3 平行，两个侧壁角与后壁角严格相接。
+# 注意：本文件只是诊断快照，任务运行时不会读取它作为障碍位姿。
+world_frame: world
+poses_topic: /poses
+sample_count_per_body: 271
+observed_rate_hz: 90.0
+geometry_ready_for_dry_run: true
+stool_physical_size_lwh_m: [0.33, 0.23, 0.45]
+geometry_calibration_basis: measured rigid poses plus exact corner-contact constraint
+z_offset_assumption: rigid origins lie on the stool top and body +Z is up
+combined_aabb_xy_m: [0.562335, 0.791372]
+opening_faces_crazyflie_start: true
+primary_back_wall: obstacle2
+anchor_geometry_yaw_rad: 0.004179
+opening_axis: obstacle2_negative_x
+corner_contacts_xy_m:
+  obstacle1_obstacle2: [0.494095, 0.551366]
+  obstacle3_obstacle2: [0.495475, 0.221369]
+
+rigid_bodies:
+  obstacle1:
+    rigid_origin_xyz_m: [0.322994, 0.672425, 0.458447]
+    rigid_yaw_rad: -0.003422
+    size_xyz_m: [0.33, 0.23, 0.45]
+    center_offset_body_xyz_m: [0.005645, -0.006730, -0.225]
+    geometry_yaw_offset_rad: 0.007601
+    resolved_geometry_center_xyz_m: [0.328616, 0.665675, 0.233447]
+    resolved_geometry_yaw_rad: 0.004179
+
+  obstacle2:
+    rigid_origin_xyz_m: [0.609784, 0.386848, 0.477965]
+    rigid_yaw_rad: 0.004179
+    size_xyz_m: [0.23, 0.33, 0.45]
+    center_offset_body_xyz_m: [0.0, 0.0, -0.225]
+    geometry_yaw_offset_rad: 0.0
+    resolved_geometry_center_xyz_m: [0.609784, 0.386848, 0.252965]
+    resolved_geometry_yaw_rad: 0.004179
+
+  obstacle3:
+    rigid_origin_xyz_m: [0.468780, 0.186360, 0.458637]
+    rigid_yaw_rad: 2.231636
+    size_xyz_m: [0.33, 0.23, 0.45]
+    center_offset_body_xyz_m: [0.020899, 0.158328, -0.225]
+    geometry_yaw_offset_rad: 0.914136
+    resolved_geometry_center_xyz_m: [0.330957, 0.105680, 0.233637]
+    resolved_geometry_yaw_rad: -3.137413
+
+measured_crazyflie_starts_xyz_m:
+  nokov1: [-0.323351, 0.327511, 0.042986]
+  nokov2: [-1.121185, 0.456786, 0.046650]
+  nokov3: [-0.935926, 0.022602, 0.037173]
+formation_start_centroid_xyz_m: [-0.793487, 0.268966, 0.042270]

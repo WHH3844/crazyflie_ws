@@ -1,0 +1,119 @@
+experiment:
+  kind: cmd_full_state_identification
+  default_robot: nokov1
+  default_trial_id: B004
+
+vehicle:
+  takeoff_height_m: 0.50
+  takeoff_duration_s: 4.0
+  hover_before_stream_s: 2.0
+  full_state_warmup_s: 2.0
+  # Do not hand off FullState directly at the landing target: the high-level
+  # planner resumes at this height, then performs the final 0.10 -> 0.05 m land.
+  full_state_handoff_height_m: 0.15
+  land_height_m: 0.05
+  land_duration_s: 4.0
+  notify_setpoints_stop_valid_ms: 100
+
+# Keep the low-level FullState stream active through a smooth descent to the
+# handoff height.  The high-level planner then executes the final land target.
+landing_descent:
+  max_speed_mps: 0.10
+  max_accel_mps2: 0.30
+  min_duration_s: 3.0
+  hold_at_target_s: 0.5
+
+stream:
+  hz: 50.0
+
+# Total X displacement is 0.250 m: 0.025 + 0.200 + 0.025 m.
+profile:
+  id: B004_x_pos_010
+  axis: x
+  target_velocity_mps: 0.10
+  hold_before_s: 3.0
+  ramp_up_s: 0.5
+  constant_s: 2.0
+  ramp_down_s: 0.5
+  hold_after_s: 3.0
+
+recording:
+  queue_capacity: 20000
+  batch_size: 256
+  flush_interval_s: 1.0
+  queue_stats_period_s: 1.0
+  output_root: hover_tests/experiment_data/cmd_full_state_identification
+
+robots:
+  nokov1: {logical_id: 1, uri: radio://0/80/2M/E7E7E7E701}
+  nokov2: {logical_id: 2, uri: radio://0/80/2M/E7E7E7E702}
+  nokov3: {logical_id: 3, uri: radio://0/80/2M/E7E7E7E703}
+
+topics:
+  poses: /poses
+  individual_poses:
+    nokov1: /nokov1/pose
+    nokov2: /nokov2/pose
+    nokov3: /nokov3/pose
+  status:
+    nokov1: /nokov1/status
+    nokov2: /nokov2/status
+    nokov3: /nokov3/status
+  cmd_full_state:
+    nokov1: /nokov1/cmd_full_state
+    nokov2: /nokov2/cmd_full_state
+    nokov3: /nokov3/cmd_full_state
+  events: /transport_experiment/events
+  commands: /transport_experiment/commands
+  timing: /crazyflie_transport/timing
+  diagnostics: /crazyflie_transport/diagnostics
+
+# These are normal single-aircraft checks: current mocap and sufficient power.
+# They are not trajectory, geofence, queue, firmware, or multi-vehicle gates.
+preflight:
+  pose_wait_timeout_s: 5.0
+  max_pose_age_s: 0.25
+  status_wait_timeout_s: 4.0
+  max_status_age_s: 3.0
+  minimum_battery_voltage_v: 3.7
+
+analysis:
+  command_velocity_onset_mps: 0.005
+  command_acceleration_onset_mps2: 0.01
+  response_fraction: 0.10
+  response_absolute_floor_mps: 0.005
+  response_consecutive_frames: 3
+  causal_velocity_window_samples: 9
+  baseline_snr_min: 3.0
+  baseline_noise_multiplier: 3.0
+  stopped_speed_mps: 0.02
+  savgol_window_length: 11
+  savgol_polyorder: 3
+  # B002 causal onset is about 0.64 s; retain margin so delay fitting is not
+  # constrained by the search boundary.
+  candidate_delay_max_s: 0.80
+  candidate_delay_step_s: 0.005
+  train_fraction: 0.70
+
+# B004 records the complete host FullState reference.  Do not add a firmware
+# log block: it changes radio traffic but cannot timestamp packet reception.
+firmware_reference_logging:
+  enabled: false
+  verified_log_toc_crc: 2152754141
+  verified_toc_file: crazyflie_examples/crazyflie_examples/log2152754141.csv
+  verified_fields: []
+  proposed_frequency_hz: 0.0
+  require_radio_bandwidth_approval: false
+  note: host-generated FullState commands are recorded in full_state_commands.csv
+
+firmware_contract:
+  release: "2025.09.1"
+  revision: "6532d3876741"
+  supervisor_info:
+    status_msg_documented_mask: 0x007f
+    audited_firmware_known_mask: 0x07ff
+    audited_extension_bits:
+      crashed: 0x0080
+      high_level_active: 0x0100
+      trajectory_finished: 0x0200
+      high_level_disabled: 0x0400

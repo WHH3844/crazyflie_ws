@@ -1,0 +1,112 @@
+# 三凳“凹”形障碍：凹槽朝无人机起点，obstacle2 为凹槽后壁。
+# XY/yaw 外参由 2026-08-09 刚体快照、实测凳子尺寸和“角接”约束标定；
+# 若重建刚体或移动凳子，必须重新标定并先 dry-run。
+world_frame: world
+robot_names: [nokov1]
+expected_uris:
+  nokov1: radio://0/80/2M/E7E7E7E701
+
+route:
+  goal_xyz: [1.60, 0.42, 0.40]  # 凹形障碍另一侧；按最终降落区复核
+
+primary_obstacle: obstacle2
+obstacles:
+  - name: obstacle1
+    source: mocap
+    rigid_body_name: obstacle1
+    size_xyz: [0.33, 0.23, 0.45]
+    center_offset_xyz: [0.005645, -0.006730, -0.225]
+    geometry_yaw_offset_rad: 0.007601
+    sample_count: 60
+    sample_timeout_s: 5.0
+    max_age_s: 0.25
+    max_position_span_m: 0.02
+    max_yaw_span_rad: 0.10
+    max_live_drift_m: 0.03
+  - name: obstacle2
+    source: mocap
+    rigid_body_name: obstacle2
+    size_xyz: [0.23, 0.33, 0.45]  # 后壁：长宽互换
+    center_offset_xyz: [0.0, 0.0, -0.225]
+    geometry_yaw_offset_rad: 0.0
+    sample_count: 60
+    sample_timeout_s: 5.0
+    max_age_s: 0.25
+    max_position_span_m: 0.02
+    max_yaw_span_rad: 0.10
+    max_live_drift_m: 0.03
+  - name: obstacle3
+    source: mocap
+    rigid_body_name: obstacle3
+    size_xyz: [0.33, 0.23, 0.45]
+    center_offset_xyz: [0.020899, 0.158328, -0.225]
+    geometry_yaw_offset_rad: 0.914136
+    sample_count: 60
+    sample_timeout_s: 5.0
+    max_age_s: 0.25
+    max_position_span_m: 0.02
+    max_yaw_span_rad: 0.10
+    max_live_drift_m: 0.03
+
+flight:
+  height_m: 0.40
+  takeoff_duration_s: 3.0
+  land_height_m: 0.04
+  land_duration_s: 3.0
+  cruise_speed_mps: 0.25
+  min_segment_duration_s: 1.0
+  settle_time_s: 0.30
+  approach_hover_s: 0.0       # avoid 不执行独立悬停任务
+  goal_hover_s: 1.0
+
+safety:
+  vehicle_radius_m: 0.07
+  # 规划中心边界总计 0.17 m；红色实时紧急边界仍为 0.10 m。
+  obstacle_clearance_m: 0.10
+  stop_standoff_m: 0.10
+  emergency_obstacle_clearance_m: 0.03
+  tracking_reserve_m: 0.07
+  min_pair_distance_m: 0.25
+  min_start_pair_distance_m: 0.45
+  max_start_drift_m: 0.08
+  touchdown_tolerance_m: 0.10
+  pose_wait_s: 3.0
+  require_live_pose: true
+  require_status: true
+  max_status_age_s: 3.0
+  # 与多机任务共用当前实验室的逐机中心硬边界。
+  workspace_min_xyz: [-1.65, -0.90, 0.00]
+  workspace_max_xyz: [2.10, 0.90, 1.50]
+
+formation:
+  offsets_xyz: {}
+  adaptive: false
+  rotate_with_path: false
+  min_scale: 1.0
+  influence_distance_m: 0.80
+
+planner:
+  bounds_xy: [-1.50, 1.75, -0.55, 0.85]
+  step_size_m: 0.18
+  connect_distance_m: 0.22
+  max_iterations: 6000
+  goal_bias: 0.20
+  attraction_gain: 1.0
+  repulsion_gain: 0.60
+  repulsion_distance_m: 0.80
+  random_force_gain: 0.25
+  shortcut_iterations: 250
+  waypoint_spacing_m: 0.20
+  random_seed: 31
+
+figures:
+  enabled: true
+  output_directory: /home/nav/crazyswarm2/mission_figures
+  dpi: 180
+
+operation:
+  dry_run: true                # 新几何必须先看 RViz；确认后再改 false
+  require_confirmation: true
+  arm_before_takeoff: true
+  allow_missing_arm_service: false
+  monitor_obstacle_in_flight: true

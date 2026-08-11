@@ -1,0 +1,25 @@
+/crazyflie_server:
+  ros__parameters:
+    firmware_params:
+      query_all_values_on_connect: true
+      lock_runtime_updates_on_connect: true
+    warnings:
+      communication:
+        min_unicast_ack_rate: 0.8
+        publish_stats: true
+        publish_queue_depth: true
+        queue_depth_frequency: 20.0
+    safety:
+      # This overlay is observation-only. Control remains disabled, and Nokov
+      # uses the separate broadcast connection instead of sharing the unicast
+      # port-priority queue with logs or future FullState packets.
+      stop_ack_timeout_ms: 250
+      arming_response_timeout_ms: 250
+      full_state_ack_timeout_ms: 20
+      stop_disarm_max_attempts: 3
+      enable_broadcast_control: false
+      latch_low_level_stop_until_restart: true
+      require_stop_latch_before_notify: true
+      require_confirmed_arm_before_control: true
+      require_exact_full_state_ack: true
+      use_unicast_external_pose: false

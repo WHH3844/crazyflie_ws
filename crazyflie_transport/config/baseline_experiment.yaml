@@ -1,0 +1,107 @@
+experiment:
+  distance_m: 1.5
+  durations_s: [10.0, 7.5, 6.0]
+  repeats_per_duration: 3
+  hover_before_s: 10.0
+  hover_at_goal_s: 5.0
+  hover_after_return_s: 5.0
+
+payload_transport:
+  height_m: 0.8
+  distance_m: 1.5
+  takeoff_duration_s: 8.0
+  transport_duration_s: 15.0
+  hover_before_s: 5.0
+  hover_at_goal_s: 5.0
+  land_duration_s: 8.0
+
+robots:
+  nokov1:
+    logical_id: 1
+    uri: radio://0/80/2M/E7E7E7E701
+  nokov2:
+    logical_id: 2
+    uri: radio://0/80/2M/E7E7E7E702
+  nokov3:
+    logical_id: 3
+    uri: radio://0/80/2M/E7E7E7E703
+
+topics:
+  poses: /poses
+  individual_poses:
+    nokov1: /nokov1/pose
+    nokov2: /nokov2/pose
+    nokov3: /nokov3/pose
+  status:
+    nokov1: /nokov1/status
+    nokov2: /nokov2/status
+    nokov3: /nokov3/status
+  events: /transport_experiment/events
+  commands: /transport_experiment/commands
+  timing: /crazyflie_transport/timing
+  diagnostics: /crazyflie_transport/diagnostics
+
+recording:
+  queue_capacity: 20000
+  batch_size: 256
+  flush_interval_s: 1.0
+  queue_stats_period_s: 1.0
+  output_root: hover_tests/experiment_data/transport_calibration
+
+analysis:
+  motion_start_speed_mps: 0.03
+  motion_start_consecutive_frames: 3
+  stopped_speed_mps: 0.02
+  position_settle_tolerance_m: 0.03
+  settle_hold_time_s: 1.0
+  savgol_window_length: 11
+  savgol_polyorder: 3
+  dt_gap_thresholds_ms: [20.0, 50.0, 100.0]
+  status_stale_threshold_s: 3.0
+  minimum_pairwise_distance_m: 0.35
+  queue_drop_anomaly_threshold: 0
+  minimum_pose_samples: 5
+  minimum_valid_header_fraction: 0.90
+  response_search_margin_s: 5.0
+  overlay_minimum_samples: 3
+  overlay_resample_points: 200
+  formation_reference_minimum_samples: 3
+
+safety:
+  run_one_trial_at_a_time: true
+  require_operator_confirmation_between_trials: true
+  abort_on_missing_rigid_body: true
+  abort_on_low_power: false
+  preflight_battery_snapshot_only: true
+  max_mocap_age_s: 0.25
+  max_status_age_s: 3.0
+  min_start_separation_m: 0.50
+  min_in_flight_separation_m: 0.35
+  max_position_error_m: 0.15
+  max_formation_distortion_m: 0.12
+  max_height_error_m: 0.15
+  tracking_warning_m: 0.25
+
+firmware_reference_logging:
+  enabled: false
+  verified_log_toc_crc: 2152754141
+  verified_toc_file: crazyflie_examples/crazyflie_examples/log2152754141.csv
+  verified_fields:
+    - ctrltarget.x
+    - ctrltarget.y
+    - ctrltarget.z
+    - ctrltarget.vx
+    - ctrltarget.vy
+    - ctrltarget.vz
+    - ctrltarget.ax
+    - ctrltarget.ay
+    - ctrltarget.az
+    - posCtl.targetX
+    - posCtl.targetY
+    - posCtl.targetZ
+  proposed_frequency_hz: 2.0
+  require_radio_bandwidth_approval: true
+  note: >-
+    The fields were found in the cached firmware Log TOC. They are not enabled
+    by this experiment. Only consider a low-rate log block after measuring
+    radio utilization and approving the additional bandwidth.

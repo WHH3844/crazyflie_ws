@@ -1,0 +1,56 @@
+# Stage 2B props-off isolation: nokov3 only. Do not use for normal Stage 2A.
+fileversion: 3
+
+robots:
+  nokov3:
+    enabled: true
+    uri: radio://0/80/2M/E7E7E7E703
+    initial_position: [0.0, 0.0, 0.0]
+    type: cf21_mocap_deck
+
+robot_types:
+  cf21_mocap_deck:
+    motion_capture:
+      tracking: vendor
+      marker: mocap_deck
+      dynamics: default
+    big_quad: false
+    battery:
+      voltage_warning: 3.8
+      voltage_critical: 3.7
+
+all:
+  firmware_logging:
+    enabled: true
+    default_topics:
+      pose:
+        frequency: 10
+      status:
+        frequency: 1
+    custom_topics:
+      # Ordered LogDataGeneric values. Keep this block byte-for-byte aligned
+      # with cmd_full_state_identification.yaml:motor_evidence.
+      motor_outputs:
+        frequency: 10
+        vars:
+          - motor.m1
+          - motor.m2
+          - motor.m3
+          - motor.m4
+          - motor.m1req
+          - motor.m2req
+          - motor.m3req
+          - motor.m4req
+  firmware_params:
+    commander:
+      enHighLevel: 1
+    stabilizer:
+      estimator: 2
+      controller: 1
+    locSrv:
+      extPosStdDev: 0.001
+      extQuatStdDev: 0.05
+  reference_frame: world
+  broadcasts:
+    num_repeats: 15
+    delay_between_repeats_ms: 1

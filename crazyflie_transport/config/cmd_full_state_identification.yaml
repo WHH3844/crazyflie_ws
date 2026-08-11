@@ -1,0 +1,383 @@
+experiment:
+  kind: cmd_full_state_identification
+  dry_run_default: true
+  require_operator_confirmation: true
+  execute_enabled: false
+  execute_block_reason: >-
+    BLOCKED: all three aircraft are confirmed on unmodified 2025.09.1 firmware
+    with PID, and the exact source/host stop-disarm path is implemented offline;
+    however the rebuilt host and continuous low-level landing path have not yet
+    passed single-aircraft props-off and low-height tether validation.
+
+vehicle:
+  default_robot: nokov1
+  height_m: 0.8
+  takeoff_duration_s: 8.0
+  pre_fullstate_hover_s: 3.0
+  fullstate_warmup_s: 1.0
+  recovery_hold_s: 2.0
+
+landing:
+  mode: low_level_full_state_only
+  high_level_land_enabled: false
+  # The pure state machine and dry-run are implemented, but no reviewed runtime
+  # flight executor consumes the two hardware-facing gates below yet.
+  runtime_executor_implemented: false
+  unimplemented_runtime_gates:
+    - preflight_ground_z_distinct_median_std
+    - notify_setpoints_stop_request_mapping
+  ground_z_source: preflight_distinct_mocap_median
+  # Required future executor gate; dry-run uses dry_run_nominal_ground_z_m.
+  ground_z_sample_count: 100
+  ground_z_max_std_m: 0.003
+  dry_run_nominal_ground_z_m: 0.05
+  reference_below_ground_m: 0.020
+  touchdown_min_reference_below_ground_m: 0.005
+  maximum_below_ground_reference_m: 0.030
+  max_speed_mps: 0.10
+  max_accel_mps2: 0.30
+  min_duration_s: 4.0
+  touchdown_height_above_ground_m: 0.025
+  touchdown_height_below_ground_m: 0.010
+  touchdown_max_vertical_speed_mps: 0.05
+  touchdown_max_horizontal_speed_mps: 0.05
+  touchdown_max_xy_error_m: 0.05
+  touchdown_min_samples: 5
+  touchdown_min_duration_s: 0.20
+  touchdown_confirmation_timeout_s: 2.0
+  max_mocap_interval_s: 0.25
+  stop_disarm_retry_interval_s: 0.30
+  stop_disarm_timeout_s: 3.0
+  disarm_clear_samples: 2
+  notify_retry_interval_s: 0.30
+  notify_timeout_s: 1.5
+  # Required future executor request mapping; firmware ignores remainValid today.
+  notify_setpoints_stop_valid_ms: 100
+
+stream:
+  identification_single_hz: 50.0
+  deployment_match_hz: 20.0
+  three_vehicle_hz: 20.0
+
+profile:
+  id: B001_x_pos_005
+  axis: x
+  target_velocity_mps: 0.05
+  hold_before_s: 3.0
+  ramp_up_s: 0.5
+  constant_s: 2.0
+  ramp_down_s: 0.5
+  hold_after_s: 3.0
+
+analysis:
+  command_velocity_onset_mps: 0.005
+  command_acceleration_onset_mps2: 0.01
+  response_fraction: 0.10
+  response_absolute_floor_mps: 0.005
+  response_consecutive_frames: 3
+  stopped_speed_mps: 0.02
+  savgol_window_length: 11
+  savgol_polyorder: 3
+  candidate_delay_max_s: 0.30
+  candidate_delay_step_s: 0.005
+  train_fraction: 0.70
+  reference_position_velocity_tolerance_mps: 0.005
+  reference_velocity_acceleration_tolerance_mps2: 0.060
+  status_placeholder_zero_fields:
+    - battery_voltage
+    - rssi
+    - num_rx_broadcast
+    - num_tx_broadcast
+    - num_rx_unicast
+    - num_tx_unicast
+    - latency_unicast_ms
+
+firmware_contract:
+  release: "2025.09.1"
+  revision: "6532d3876741"
+  supervisor_info:
+    status_msg_documented_mask: 0x007f
+    audited_firmware_known_mask: 0x07ff
+    audited_extension_bits:
+      crashed: 0x0080
+      high_level_active: 0x0100
+      trajectory_finished: 0x0200
+      high_level_disabled: 0x0400
+
+recording:
+  queue_capacity: 20000
+  batch_size: 256
+  flush_interval_s: 1.0
+  queue_stats_period_s: 1.0
+  output_root: hover_tests/experiment_data/cmd_full_state_identification
+
+motor_evidence:
+  # One 24-byte generic block: four uint16 actual ratios plus four int32
+  # requested values. The local block limits are 26 bytes and 9 variables.
+  message_type: crazyflie_interfaces/msg/LogDataGeneric
+  frequency_hz: 10
+  variables_in_value_order:
+    - motor.m1
+    - motor.m2
+    - motor.m3
+    - motor.m4
+    - motor.m1req
+    - motor.m2req
+    - motor.m3req
+    - motor.m4req
+  # Disarm calls motorsStop(), which updates only actual motor ratios. The
+  # requested values can retain the last controller output and are diagnostic.
+  # An actual ratio of zero is firmware-to-driver evidence, not RPM/current.
+  zero_gate_variables:
+    - motor.m1
+    - motor.m2
+    - motor.m3
+    - motor.m4
+  diagnostic_only_variables:
+    - motor.m1req
+    - motor.m2req
+    - motor.m3req
+    - motor.m4req
+  required_value_count: 8
+  zero_confirmation_samples: 5
+  post_request_guard_s: 0.20
+  max_inter_sample_s: 0.25
+  max_sample_age_s: 0.25
+  zero_abs_tolerance: 0.0
+
+props_off_validation:
+  # This gate is only for the single-aircraft, propellers-removed validation.
+  # It does not enable B001 or any other flight path.
+  schema_version: 1
+  scope: single_aircraft_props_off_only
+  runtime_adapter_implemented: true
+  # Re-opened only for one single-aircraft, propellers-removed validation
+  # after the no-arm logging matrix, exact-ACK transport changes, broadcast
+  # pose separation, and host shutdown-lifetime fix.  B001 remains disabled
+  # independently at experiment.execute_enabled above.
+  execute_enabled: true
+  radio_loss_hardware_injection_enabled: false
+
+  # Freeze a short, stable window of the selected rigid body's measured pose.
+  # No configured/default xyz target may be substituted for this evidence.
+  max_pose_age_s: 0.20
+  pose_min_samples: 20
+  max_pose_inter_sample_s: 0.05
+  pose_max_position_deviation_m: 0.010
+  pose_max_yaw_deviation_rad: 0.05235987755982989
+  max_individual_pose_age_s: 0.25
+  individual_pose_min_samples: 5
+  max_raw_onboard_position_error_m: 0.10
+
+  # Status, motor and host-link evidence required before the one arm request.
+  preflight_timeout_s: 8.0
+  max_status_age_s: 1.5
+  max_motor_age_s: 0.25
+  max_queue_age_s: 0.25
+  max_connection_stats_age_s: 1.5
+  minimum_voltage_v: 3.8
+  required_pm_state: battery
+  min_unicast_ack_rate: 0.80
+  preflight_status_samples: 2
+  status_clear_samples: 2
+  queue_zero_samples: 3
+  firmware_readback_audit_file: >-
+    crazyflie_transport/hover_tests/experiment_data/cmd_full_state_identification/stage2b_preflight/firmware_readback_20260808_001/props_off_param_audit.json
+  firmware_readback_audit_sha256: 0766308efccb76a42a197ec407ab632b9f11a26cc63b56b94133c529799afe7a
+  firmware_readback_manifest_file: >-
+    crazyflie_transport/hover_tests/experiment_data/cmd_full_state_identification/stage2b_preflight/firmware_readback_20260808_001/MANIFEST.sha256
+  firmware_readback_manifest_sha256: 1c1995fab5bdef1905246875bbe74297b5bb83544db978839b42eb518c5728c1
+
+  # Exactly ten single-aircraft hold commands; hard bounds remain 25 / 0.5 s.
+  stream_hz: 50.0
+  stream_sample_count: 10
+  max_stream_lateness_periods: 2.0
+  arm_confirmation_timeout_s: 2.5
+  stop_disarm_timeout_s: 3.0
+  notify_timeout_s: 1.5
+  arm_service_timeout_s: 1.0
+  full_state_service_timeout_s: 0.10
+  stop_disarm_service_timeout_s: 2.5
+  notify_service_timeout_s: 1.0
+  spin_period_s: 0.005
+  notify_remain_valid_ms: 100
+
+  # These exact interactive phrases are deliberately not command-line bypasses.
+  execute_confirmation_phrase: >-
+    PROPS REMOVED; AIRFRAME SECURED; ONLY SELECTED AIRCRAFT POWERED; POWER CUT READY
+  motor_stop_confirmation_phrase: MOTORS VISUALLY AND AUDIBLY STOPPED
+
+# Reduced-risk diagnosis for the original 6532d3876741 firmware.  These
+# profiles never arm and never publish a control command.  A PASS only says
+# that the selected logging/traffic layer remained stable for its observation
+# window; it cannot release props-off or B001.
+disarmed_logging_stability:
+  schema_version: 1
+  scope: stage2b_disarmed_logging_stability_only
+  live_observer_implemented: true
+  observe_enabled: true
+  b001_release_on_pass: false
+  props_off_release_on_pass: false
+  server_safety_yaml_file: >-
+    crazyflie_transport/config/stage2b_logging_stability_server.yaml
+  duration_s: 60.0
+  warmup_s: 5.0
+  min_pose_rate_hz: 8.0
+  min_status_rate_hz: 0.8
+  min_motor_rate_hz: 8.0
+  # Layer 3 requires the selected raw Nokov body to remain present at >=80 Hz.
+  min_mocap_rate_hz: 80.0
+  min_link_rate_hz: 0.8
+  min_queue_rate_hz: 10.0
+  max_pose_gap_s: 0.35
+  max_status_gap_s: 2.0
+  max_motor_gap_s: 0.35
+  max_mocap_gap_s: 0.05
+  max_link_gap_s: 2.0
+  max_queue_gap_s: 0.25
+  minimum_voltage_v: 3.8
+  # Shared 0.80 diagnostic floor; exact per-command ACKs remain mandatory.
+  minimum_ack_rate: 0.80
+  minimum_broadcast_receive_rate: 0.80
+  maximum_raw_onboard_position_error_m: 0.10
+  maximum_queue_depth: 5
+  maximum_outstanding_count: 5
+  final_zero_queue_samples: 3
+  motor_value_count: 8
+  profiles:
+    baseline_no_mocap:
+      crazyflies_yaml_file: >-
+        crazyflie_transport/config/stage2b_nokov1_logging_baseline_crazyflies.yaml
+      require_motor_outputs: false
+      mocap_enabled: false
+    motor_no_mocap:
+      crazyflies_yaml_file: >-
+        crazyflie_transport/config/stage2b_nokov1_logging_motor_crazyflies.yaml
+      require_motor_outputs: true
+      mocap_enabled: false
+    motor_broadcast_mocap:
+      crazyflies_yaml_file: >-
+        crazyflie_transport/config/stage2b_nokov1_logging_motor_crazyflies.yaml
+      require_motor_outputs: true
+      mocap_enabled: true
+
+topics:
+  poses: /poses
+  individual_poses:
+    nokov1: /nokov1/pose
+    nokov2: /nokov2/pose
+    nokov3: /nokov3/pose
+  status:
+    nokov1: /nokov1/status
+    nokov2: /nokov2/status
+    nokov3: /nokov3/status
+  motor_outputs:
+    nokov1: /nokov1/motor_outputs
+    nokov2: /nokov2/motor_outputs
+    nokov3: /nokov3/motor_outputs
+  connection_statistics:
+    nokov1: /nokov1/connection_statistics
+    nokov2: /nokov2/connection_statistics
+    nokov3: /nokov3/connection_statistics
+  outgoing_queue_depth:
+    nokov1: /nokov1/outgoing_queue_depth
+    nokov2: /nokov2/outgoing_queue_depth
+    nokov3: /nokov3/outgoing_queue_depth
+  outgoing_outstanding_count:
+    nokov1: /nokov1/outgoing_outstanding_count
+    nokov2: /nokov2/outgoing_outstanding_count
+    nokov3: /nokov3/outgoing_outstanding_count
+  cmd_full_state:
+    nokov1: /nokov1/cmd_full_state
+    nokov2: /nokov2/cmd_full_state
+    nokov3: /nokov3/cmd_full_state
+  events: /transport_experiment/events
+  commands: /transport_experiment/commands
+  timing: /crazyflie_transport/timing
+  diagnostics: /crazyflie_transport/diagnostics
+
+robots:
+  nokov1:
+    logical_id: 1
+    uri: radio://0/80/2M/E7E7E7E701
+  nokov2:
+    logical_id: 2
+    uri: radio://0/80/2M/E7E7E7E702
+  nokov3:
+    logical_id: 3
+    uri: radio://0/80/2M/E7E7E7E703
+
+safety:
+  one_trial_at_a_time: true
+  abort_on_missing_rigid_body: true
+  max_mocap_age_s: 0.25
+  require_status: true
+  max_status_age_s: 3.0
+  minimum_preflight_voltage_v: 3.8
+  abort_on_low_power: true
+  max_position_error_m: 0.15
+  minimum_height_m: 0.20
+  maximum_height_m: 1.20
+  max_stream_lateness_periods: 2.0
+  maximum_outgoing_queue_depth: 2
+  maximum_outgoing_outstanding_count: 2
+  queue_zero_confirm_samples: 3
+  queue_drain_timeout_s: 0.40
+  require_rosbag_manifest_for_execute: true
+  three_vehicle_execution_enabled: false
+  require_cpp_backend: true
+  require_broadcast_control_disabled: true
+  require_latched_stop_until_restart: true
+  require_stop_latch_before_notify: true
+  require_confirmed_arm_before_control: true
+  server_safety_yaml_file: crazyflie_transport/config/stage2b_server_safety.yaml
+  props_off_crazyflies_yaml_files:
+    nokov1: crazyflie_transport/config/stage2b_nokov1_crazyflies.yaml
+    nokov2: crazyflie_transport/config/stage2b_nokov2_crazyflies.yaml
+    nokov3: crazyflie_transport/config/stage2b_nokov3_crazyflies.yaml
+
+rosbag:
+  storage_id: sqlite3
+  compute_sha256: false
+  lock_filename: .stage2b_rosbag.lock
+  readiness_timeout_s: 10.0
+  readiness_poll_interval_s: 0.05
+  require_metadata_for_complete: true
+  require_nonzero_required_topics: true
+  required_global_topic_keys:
+    - poses
+    - events
+    - commands
+  optional_global_topic_keys:
+    - timing
+    - diagnostics
+  required_topic_policy: >-
+    Record every configured topic opportunistically. Require the configured
+    global evidence topics (poses, events, commands), every configured
+    per-robot topic for the selected robot, and that robot's cmd_full_state to
+    contain at least one message. Timing, diagnostics, and all topics for the
+    two powered-off robots are optional until they have an explicit publisher.
+
+firmware_reference_logging:
+  enabled: false
+  verified_log_toc_crc: 2152754141
+  verified_toc_file: crazyflie_examples/crazyflie_examples/log2152754141.csv
+  verified_fields:
+    - ctrltarget.x
+    - ctrltarget.y
+    - ctrltarget.z
+    - ctrltarget.vx
+    - ctrltarget.vy
+    - ctrltarget.vz
+    - ctrltarget.ax
+    - ctrltarget.ay
+    - ctrltarget.az
+    - posCtl.targetX
+    - posCtl.targetY
+    - posCtl.targetZ
+  proposed_frequency_hz: 2.0
+  require_radio_bandwidth_approval: true
+  note: >-
+    Stage 2B first round keeps firmware reference logging disabled. The host
+    reference is already recorded and another log block would change radio load
+    without providing an exact packet receive timestamp.

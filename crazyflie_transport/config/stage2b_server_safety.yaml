@@ -1,0 +1,37 @@
+/crazyflie_server:
+  ros__parameters:
+    firmware_params:
+      # Stage 2B needs a fresh, per-process CRTP readback of controller,
+      # firmware revision and CPU UID.  The generic server default remains
+      # false; this audited overlay enables it only for the isolated props-off
+      # server.
+      query_all_values_on_connect: true
+      # Publish the fresh onboard values as an immutable startup snapshot.
+      # Ignore ROS launch overrides for <robot>.params.* and leave the
+      # all.params.* broadcast-write namespace undeclared.
+      lock_runtime_updates_on_connect: true
+    warnings:
+      communication:
+        # Stage 2B records these host-side diagnostics. They are not a
+        # substitute for exact per-packet link acknowledgements.
+        min_unicast_ack_rate: 0.8
+        publish_stats: true
+        publish_queue_depth: true
+        queue_depth_frequency: 20.0
+    safety:
+      # Audited Stage 2B-only overrides. This file must be supplied as the
+      # final server overlay and verified from the live ROS parameter graph.
+      stop_ack_timeout_ms: 250
+      arming_response_timeout_ms: 250
+      full_state_ack_timeout_ms: 20
+      stop_disarm_max_attempts: 3
+      enable_broadcast_control: false
+      latch_low_level_stop_until_restart: true
+      require_stop_latch_before_notify: true
+      require_confirmed_arm_before_control: true
+      require_exact_full_state_ack: true
+      # Keep high-rate external pose off the selected port-6 unicast queue.
+      # FullState remains selected unicast with an exact per-packet ACK;
+      # broadcast pose receipt is independently checked from Status counters
+      # and raw/onboard pose agreement.
+      use_unicast_external_pose: false

@@ -1,0 +1,55 @@
+# Stage 2B disarmed logging isolation, layer 2/3: add one motor log block.
+# The aircraft must remain disarmed; actual m1..m4 are evidence, not RPM.
+fileversion: 3
+
+robots:
+  nokov1:
+    enabled: true
+    uri: radio://0/80/2M/E7E7E7E701
+    initial_position: [0.0, 0.0, 0.0]
+    type: cf21_mocap_deck
+
+robot_types:
+  cf21_mocap_deck:
+    motion_capture:
+      tracking: vendor
+      marker: mocap_deck
+      dynamics: default
+    big_quad: false
+    battery:
+      voltage_warning: 3.8
+      voltage_critical: 3.7
+
+all:
+  firmware_logging:
+    enabled: true
+    default_topics:
+      pose:
+        frequency: 10
+      status:
+        frequency: 1
+    custom_topics:
+      motor_outputs:
+        frequency: 10
+        vars:
+          - motor.m1
+          - motor.m2
+          - motor.m3
+          - motor.m4
+          - motor.m1req
+          - motor.m2req
+          - motor.m3req
+          - motor.m4req
+  firmware_params:
+    commander:
+      enHighLevel: 1
+    stabilizer:
+      estimator: 2
+      controller: 1
+    locSrv:
+      extPosStdDev: 0.001
+      extQuatStdDev: 0.05
+  reference_frame: world
+  broadcasts:
+    num_repeats: 15
+    delay_between_repeats_ms: 1

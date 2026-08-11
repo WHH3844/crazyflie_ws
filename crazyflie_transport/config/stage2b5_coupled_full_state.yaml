@@ -1,0 +1,96 @@
+experiment:
+  kind: stage2b5_three_uav_payload_coupled_validation
+  default_trial_id: C001
+
+# Stage 2B-5 is a coupled-system validation dataset, not a per-aircraft
+# K/tau/d identification experiment. Geometry is re-anchored from NOKOV at
+# every run, preserving the installed three-rope/round-payload layout.
+vehicle:
+  takeoff_height_m: 0.80
+  takeoff_duration_s: 8.0
+  payload_settle_before_warmup_s: 7.0
+  full_state_warmup_s: 2.0
+  full_state_handoff_height_m: 0.10
+  land_height_m: 0.05
+  land_duration_s: 8.0
+  notify_setpoints_stop_valid_ms: 150
+
+landing_descent:
+  max_speed_mps: 0.10
+  max_accel_mps2: 0.25
+  min_duration_s: 3.0
+  hold_at_handoff_s: 0.5
+
+stream:
+  hz: 20.0
+
+profile:
+  id: C001_three_uav_payload_x_pos_005
+  axis: x
+  target_velocity_mps: 0.05
+  hold_before_s: 3.0
+  ramp_up_s: 0.75
+  constant_s: 2.5
+  ramp_down_s: 0.75
+  hold_after_s: 5.0
+
+payload:
+  rigid_body_name: payload
+  required: true
+
+recording:
+  queue_capacity: 30000
+  batch_size: 256
+  flush_interval_s: 1.0
+  queue_stats_period_s: 1.0
+  output_root: hover_tests/experiment_data/stage2b5_coupled_validation
+
+robots:
+  nokov1: {logical_id: 1, uri: radio://0/80/2M/E7E7E7E701}
+  nokov2: {logical_id: 2, uri: radio://0/80/2M/E7E7E7E702}
+  nokov3: {logical_id: 3, uri: radio://0/80/2M/E7E7E7E703}
+
+topics:
+  poses: /poses
+  individual_poses:
+    nokov1: /nokov1/pose
+    nokov2: /nokov2/pose
+    nokov3: /nokov3/pose
+  status:
+    nokov1: /nokov1/status
+    nokov2: /nokov2/status
+    nokov3: /nokov3/status
+  cmd_full_state:
+    nokov1: /nokov1/cmd_full_state
+    nokov2: /nokov2/cmd_full_state
+    nokov3: /nokov3/cmd_full_state
+  events: /transport_experiment/events
+  commands: /transport_experiment/commands
+  timing: /crazyflie_transport/timing
+  diagnostics: /crazyflie_transport/diagnostics
+
+preflight:
+  pose_wait_timeout_s: 5.0
+  max_pose_age_s: 0.25
+  status_wait_timeout_s: 4.0
+  max_status_age_s: 3.0
+  minimum_battery_voltage_v: 3.7
+
+analysis:
+  savgol_window_length: 11
+  savgol_polyorder: 3
+  response_fraction: 0.10
+  response_absolute_floor_mps: 0.005
+  response_consecutive_frames: 3
+  command_velocity_onset_mps: 0.005
+  payload_tilt_warning_deg: 20.0
+  minimum_pairwise_distance_m: 0.25
+
+firmware_reference_logging:
+  enabled: false
+  verified_log_toc_crc: 2152754141
+  verified_toc_file: crazyflie_examples/crazyflie_examples/log2152754141.csv
+  verified_fields: []
+  proposed_frequency_hz: 0.0
+  require_radio_bandwidth_approval: false
+  note: complete host FullState commands are recorded; payload is measured by NOKOV.

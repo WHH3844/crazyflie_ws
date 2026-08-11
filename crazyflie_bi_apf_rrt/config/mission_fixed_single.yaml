@@ -1,0 +1,72 @@
+# 固定坐标障碍模板：先修改所有带“按现场修改”的值。
+world_frame: world
+robot_names: [nokov1]
+expected_uris:
+  nokov1: radio://0/80/2M/E7E7E7E701
+
+route:
+  goal_xyz: [2.20, 0.00, 0.50] # 按现场修改；应位于障碍物另一侧
+
+primary_obstacle: obstacle1
+obstacles:
+  - name: obstacle1
+    source: fixed
+    center_xyz: [1.20, 0.00, 0.50]  # 刚体/几何中心的 world 坐标，单位 m
+    yaw_rad: 0.0
+    size_xyz: [0.40, 0.80, 1.00]    # 必填：仅 XYZ 点不足以避障
+    center_offset_xyz: [0.0, 0.0, 0.0]
+
+flight:
+  height_m: 0.50
+  takeoff_duration_s: 3.0
+  land_height_m: 0.04
+  land_duration_s: 3.0
+  cruise_speed_mps: 0.25
+  min_segment_duration_s: 1.0
+  settle_time_s: 0.30
+  approach_hover_s: 1.0
+  goal_hover_s: 1.0
+
+safety:
+  vehicle_radius_m: 0.07        # Crazyflie 水平机体/桨保护圈近似半径
+  obstacle_clearance_m: 0.10    # 半径以外的附加净空，不过度膨胀
+  stop_standoff_m: 0.10
+  emergency_obstacle_clearance_m: 0.03
+  min_pair_distance_m: 0.25
+  min_start_pair_distance_m: 0.45
+  max_start_drift_m: 0.08
+  touchdown_tolerance_m: 0.10
+  pose_wait_s: 2.0
+  require_live_pose: true
+  require_status: true
+  max_status_age_s: 2.0
+  workspace_min_xyz: [-0.50, -1.50, 0.00]  # 按现场修改
+  workspace_max_xyz: [2.80, 1.50, 1.50]
+
+formation:
+  offsets_xyz: {}               # 空值表示从各机实时 pose 自动计算
+  adaptive: false
+  rotate_with_path: false
+  min_scale: 1.0
+  influence_distance_m: 0.80
+
+planner:
+  bounds_xy: [-0.50, 2.80, -1.50, 1.50]
+  step_size_m: 0.20
+  connect_distance_m: 0.25
+  max_iterations: 4000
+  goal_bias: 0.20
+  attraction_gain: 1.0
+  repulsion_gain: 0.60
+  repulsion_distance_m: 0.80
+  random_force_gain: 0.25
+  shortcut_iterations: 150
+  waypoint_spacing_m: 0.25
+  random_seed: 7
+
+operation:
+  dry_run: false                # 输入一次 FLY 后自动完成全任务
+  require_confirmation: true
+  arm_before_takeoff: true
+  allow_missing_arm_service: false
+  monitor_obstacle_in_flight: true

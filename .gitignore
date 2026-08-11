@@ -3,3 +3,11 @@ crazyswarm2_sim_webots/
 *.pyc
 *.o
 *~
+
+# Locally generated backups, build logs, and flight parameter exports
+/crazyflie/config/*.backup_*
+/log/
+/log*.csv
+/params*.csv
+/crazyflie_examples/crazyflie_examples/log2152754141.csv
+/crazyflie_examples/crazyflie_examples/params1636237614.csv

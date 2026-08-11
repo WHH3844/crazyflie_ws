@@ -1,0 +1,43 @@
+# Stage 2B disarmed logging isolation, layer 1: pose + Status only.
+# Never use this file for flight or props-off control validation.
+fileversion: 3
+
+robots:
+  nokov1:
+    enabled: true
+    uri: radio://0/80/2M/E7E7E7E701
+    initial_position: [0.0, 0.0, 0.0]
+    type: cf21_mocap_deck
+
+robot_types:
+  cf21_mocap_deck:
+    motion_capture:
+      tracking: vendor
+      marker: mocap_deck
+      dynamics: default
+    big_quad: false
+    battery:
+      voltage_warning: 3.8
+      voltage_critical: 3.7
+
+all:
+  firmware_logging:
+    enabled: true
+    default_topics:
+      pose:
+        frequency: 10
+      status:
+        frequency: 1
+  firmware_params:
+    commander:
+      enHighLevel: 1
+    stabilizer:
+      estimator: 2
+      controller: 1
+    locSrv:
+      extPosStdDev: 0.001
+      extQuatStdDev: 0.05
+  reference_frame: world
+  broadcasts:
+    num_repeats: 15
+    delay_between_repeats_ms: 1

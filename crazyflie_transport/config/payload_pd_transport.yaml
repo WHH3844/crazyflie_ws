@@ -1,0 +1,109 @@
+mission:
+  payload_name: payload
+  poses_topic: /poses
+  flight_height_m: 0.80
+  land_height_m: 0.05
+  # Tuning profile: the next run is an in-place closed-loop hover.
+  distance_m: 0.00
+  transport_axis_world: [1.0, 0.0, 0.0]
+  # Trial 002 picked up the load abruptly near z=0.54 m. Stop just below
+  # tension first, then raise the loaded final 0.30 m much more slowly.
+  pretension_height_m: 0.50
+  pretension_duration_s: 5.0
+  pretension_hold_s: 1.5
+  loaded_lift_duration_s: 10.0
+  hover_before_transport_s: 5.0
+  transport_duration_s: 8.0
+  hover_at_goal_s: 5.0
+  land_duration_s: 8.0
+  preflight_wait_s: 3.5
+  ground_attitude_capture_s: 1.5
+  hover_reference_capture_s: 2.0
+  closed_loop_settle_s: 5.0
+  payload_settle_window_s: 3.0
+  payload_settle_timeout_s: 10.0
+  control_rate_hz: 20.0
+  control_loop_warning_dt_s: 0.10
+  control_loop_abort_dt_s: 0.25
+  controller_activation_ramp_s: 2.0
+  notify_stop_valid_ms: 150
+  notify_stop_attempts: 3
+  notify_retry_wait_s: 0.02
+  notify_service_timeout_s: 0.30
+  land_service_timeout_s: 0.30
+  land_before_notify_s: 0.05
+
+robots:
+  nokov1:
+    uri: radio://0/80/2M/E7E7E7E701
+  nokov2:
+    uri: radio://0/80/2M/E7E7E7E702
+  nokov3:
+    uri: radio://0/80/2M/E7E7E7E703
+
+estimator:
+  velocity_cutoff_hz: 4.0
+  angular_velocity_cutoff_hz: 6.0
+  minimum_dt_s: 0.001
+  maximum_dt_s: 0.15
+  maximum_position_jump_m: 0.40
+  maximum_angular_velocity_rad_s: 25.0
+
+controller:
+  # Trial 002/003 retune: smaller XY/tilt commands with enough slew headroom
+  # to preserve the derivative phase instead of turning the loop into delayed P.
+  center_kp: [0.030, 0.030, 0.10]
+  center_kd_s: [0.015, 0.015, 0.04]
+  tilt_kp_m_per_rad: 0.01125
+  tilt_kd_m_s_per_rad: 0.0020
+  maximum_common_xy_m: 0.030
+  maximum_common_z_m: 0.020
+  maximum_common_xy_rate_mps: 0.120
+  maximum_common_z_rate_mps: 0.040
+  maximum_differential_z_m: 0.015
+  maximum_differential_z_rate_mps: 0.030
+  maximum_total_feedback_m: 0.045
+  allocation_regularization: 1.0e-6
+
+safety:
+  # Voltage and PM LOW_POWER are recorded/warned only; there is no voltage abort.
+  preflight_mocap_max_age_s: 0.25
+  flight_mocap_warning_age_s: 0.25
+  flight_mocap_abort_age_s: 0.80
+  status_max_age_s: 4.0
+  takeoff_maximum_height_error_m: 0.25
+  takeoff_maximum_height_spread_m: 0.15
+  minimum_payload_lift_m: 0.10
+  minimum_uav_payload_clearance_m: 0.15
+  minimum_start_separation_m: 0.45
+  maximum_start_side_length_spread_m: 0.08
+  minimum_flight_separation_warning_m: 0.35
+  minimum_flight_separation_abort_m: 0.25
+  formation_error_warning_m: 0.12
+  payload_tracking_warning_m: 0.20
+  # Both gates use a full 3 s payload-to-UAV-centroid motion window. These
+  # reject trial_002's persistent +/-5 cm pre-hover swing and the post-PD growth.
+  payload_settle_relative_xy_rms_m: 0.020
+  payload_settle_axis_peak_to_peak_m: 0.060
+  payload_settle_horizontal_speed_rms_mps: 0.10
+  payload_settle_tilt_p95_deg: 10.0
+  payload_settle_maximum_sample_gap_s: 0.05
+  payload_relative_swing_warning_m: 0.06
+  payload_relative_swing_abort_m: 0.12
+  # 0.10 s is three 20 Hz samples and short enough to catch
+  # the crest of the measured ~0.96 Hz oscillation before it crosses zero.
+  payload_relative_swing_abort_dwell_s: 0.10
+  payload_tilt_warning_deg: 20.0
+  payload_tilt_abort_deg: 35.0
+  payload_tilt_abort_dwell_s: 0.10
+  landing_mocap_max_age_s: 0.80
+  landing_verification_timeout_s: 4.0
+  landing_target_height_above_ground_m: 0.03
+  landing_maximum_height_above_ground_m: 0.10
+  landing_maximum_vertical_speed_mps: 0.15
+  landing_confirmation_dwell_s: 0.75
+  landing_confirmation_min_frames: 10
+
+recording:
+  output_root: runs/payload_pd
+  queue_capacity: 20000
